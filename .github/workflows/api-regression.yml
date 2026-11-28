@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      simulate_schedule:
+        description: 'Поводитися як запуск за розкладом: спершу перевірка Jira, регресія лише якщо є тікети (без перевірки сезону)'
+        type: boolean
+        default: false
   # Щопонеділка о 08:00 за Києвом. Cron у GitHub — лише UTC, а Київ має UTC+2 взимку і UTC+3 влітку,
   # тому два cron; зайвий для поточного сезону відсікає scripts/kyiv-schedule-gate.js.
   schedule:
@@ -18,10 +23,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Лише для запусків за розкладом: шукає в Jira тікети, готові до API-тестування.
+  # Для запусків за розкладом і ручних із simulate_schedule=true: шукає в Jira тікети, готові до API-тестування.
   jira-gate:
     name: Jira tickets ready for QA
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.simulate_schedule)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -34,8 +39,13 @@ jobs:
         with:
           node-version: 20
 
+      - name: Simulated scheduled run
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "Ручний запуск із simulate_schedule=true — перевірку часового поясу/сезону пропущено." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Check this is the Monday 08:00 Kyiv run
         id: tz
+        if: github.event_name == 'schedule'
         env:
           SCHEDULE: ${{ github.event.schedule }}
         run: node scripts/kyiv-schedule-gate.js | tee -a "$GITHUB_STEP_SUMMARY"
@@ -43,7 +53,7 @@ jobs:
       # Секрети передаються лише через env цього кроку; скрипт не виводить і не записує їх.
       - name: Search Jira (GET /rest/api/3/search/jql)
         id: jira
-        if: steps.tz.outputs.due == 'true'
+        if: github.event_name == 'workflow_dispatch' || steps.tz.outputs.due == 'true'
         env:
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
@@ -54,11 +64,12 @@ jobs:
   petstore-crud:
     name: Petstore CRUD (newman)
     needs: jira-gate
-    # push і ручний запуск — завжди (jira-gate тоді пропущено). За розкладом — лише якщо знайдено ≥ 1 тікет;
+    # push і звичайний ручний запуск — завжди (jira-gate тоді пропущено).
+    # За розкладом і при simulate_schedule=true — лише якщо знайдено ≥ 1 тікет;
     # якщо jira-gate впав або це cron іншого сезону, count порожній і регресія не стартує.
     if: >-
       ${{ !cancelled() &&
-      (github.event_name != 'schedule' ||
+      ((github.event_name != 'schedule' && !inputs.simulate_schedule) ||
        (needs.jira-gate.result == 'success' && fromJSON(needs.jira-gate.outputs.count || '0') > 0)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

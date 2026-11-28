@@ -102,3 +102,13 @@ GitHub може запускати розклад із затримкою.
 | `JIRA_API_TOKEN` | API-токен цього облікового запису (<https://id.atlassian.com/manage-profile/security/api-tokens>) |
 
 Скрипт `scripts/jira-ready-tickets.js` не виводить і не записує значення секретів; у summary потрапляють лише ключі тікетів.
+
+### Перевірка без очікування понеділка
+
+Actions → API regression → Run workflow → увімкнути **simulate_schedule**. Такий ручний запуск поводиться
+як запуск за розкладом (спершу пошук у Jira, регресія — лише якщо знайдено хоча б один тікет),
+але без перевірки часового поясу/сезону. З консолі:
+
+```bash
+gh workflow run api-regression.yml --ref main -f simulate_schedule=true
+```
