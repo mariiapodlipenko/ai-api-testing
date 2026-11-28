@@ -1,0 +1,53 @@
+# ai-api-testing
+
+Автоматична API-регресія [Swagger Petstore v3](https://petstore3.swagger.io/api/v3)
+(специфікація: <https://petstore3.swagger.io/api/v3/openapi.json>).
+
+## Що тестується
+
+Колекція `collections/petstore-crud.postman_collection.json` («Petstore CRUD», Postman v2.1)
+проходить повний життєвий цикл однієї тварини:
+
+| # | Запит | Очікування (з OpenAPI) |
+|---|-------|------------------------|
+| 1 | Create pet — `POST /pet` | 200; є `name` і `photoUrls`; значення збігаються з надісланими |
+| 2 | Get pet — `GET /pet/{petId}` | 200; дані збігаються зі створеними |
+| 3 | Update pet — `PUT /pet` | 200; нові `name`, `photoUrls`, `status` повернуті |
+| 4 | Get updated pet — `GET /pet/{petId}` | 200; дані збігаються з оновленими |
+| 5 | Delete pet — `DELETE /pet/{petId}` | 200 («Pet deleted») |
+| 6 | Verify deletion — `GET /pet/{petId}` | 404 («Pet not found») |
+
+Змінні колекції:
+
+- `baseUrl` — адреса API, за замовчуванням `https://petstore3.swagger.io/api/v3`;
+- `petId` — генерується випадково в pre-request скрипті першого запиту, бо Petstore —
+  спільний публічний сервер і фіксовані id перетинаються з чужими;
+- `expectedPet` — службова: останнє надіслане тіло, з яким звіряються відповіді.
+
+Перевірки побудовані лише на специфікації. Те, що в ній прямо не обіцяно
+(наприклад, що `category` і `tags` повертаються без змін), позначено в назві тесту
+словом «ПРИПУЩЕННЯ».
+
+Секрети не потрібні: Petstore не вимагає авторизації для цих запитів.
+
+## Як запустити локально
+
+Потрібен Node.js 18+.
+
+```bash
+npx newman run collections/petstore-crud.postman_collection.json
+```
+
+Або через npm-скрипт:
+
+```bash
+npm test
+```
+
+Інший сервер (наприклад, локальний Petstore у Docker):
+
+```bash
+npx newman run collections/petstore-crud.postman_collection.json --env-var baseUrl=http://localhost:8080/api/v3
+```
+
+Колекцію також можна імпортувати в Postman (File → Import) і запустити через Collection Runner.

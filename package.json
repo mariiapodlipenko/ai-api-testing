@@ -1,0 +1,9 @@
+{
+  "name": "ai-api-testing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API regression for Swagger Petstore v3 (Postman + newman)",
+  "scripts": {
+    "test": "npx --yes newman@6 run collections/petstore-crud.postman_collection.json"
+  }
+}

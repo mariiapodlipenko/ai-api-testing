@@ -1,0 +1,401 @@
+{
+  "info": {
+    "name": "Petstore CRUD",
+    "description": "CRUD-регресія Swagger Petstore v3. Перевірки базуються лише на https://petstore3.swagger.io/api/v3/openapi.json; припущення позначені в назвах тестів.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create pet",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Petstore — спільний публічний сервер: фіксований id може належати чужому тесту.",
+              "// Генеруємо випадковий id у діапазоні, далекому від прикладів у документації (10, 1 ...).",
+              "const petId = Math.floor(1e12 + Math.random() * 9e12);",
+              "pm.collectionVariables.set('petId', String(petId));",
+              "",
+              "const pet = {",
+              "    id: petId,",
+              "    name: 'regress-dog-' + petId,",
+              "    category: { id: 1, name: 'Dogs' },",
+              "    photoUrls: ['https://example.com/photos/' + petId + '.jpg'],",
+              "    tags: [{ id: 1, name: 'api-regression' }],",
+              "    status: 'available'",
+              "};",
+              "pm.collectionVariables.set('expectedPet', JSON.stringify(pet));",
+              "pm.variables.set('petBody', JSON.stringify(pet));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Код відповіді 200 (spec: POST /pet → 200 Successful operation)', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const expected = JSON.parse(pm.collectionVariables.get('expectedPet'));",
+              "let body;",
+              "pm.test('Тіло відповіді — валідний JSON (запит з Accept: application/json, spec: 200 → application/json)', function () {",
+              "    body = pm.response.json();",
+              "    pm.expect(body).to.be.an('object');",
+              "});",
+              "pm.test('Обовʼязкові поля Pet присутні: name (string), photoUrls (array of string) — spec: Pet.required', function () {",
+              "    pm.expect(body).to.have.property('name').that.is.a('string');",
+              "    pm.expect(body).to.have.property('photoUrls').that.is.an('array');",
+              "    body.photoUrls.forEach(u => pm.expect(u).to.be.a('string'));",
+              "});",
+              "pm.test('id збігається з petId', function () {",
+              "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+              "});",
+              "pm.test('name і photoUrls збігаються з надісланими', function () {",
+              "    pm.expect(body.name).to.eql(expected.name);",
+              "    pm.expect(body.photoUrls).to.eql(expected.photoUrls);",
+              "});",
+              "pm.test('status збігається з надісланим і входить у enum [available, pending, sold]', function () {",
+              "    pm.expect(['available', 'pending', 'sold']).to.include(body.status);",
+              "    pm.expect(body.status).to.eql(expected.status);",
+              "});",
+              "pm.test('ПРИПУЩЕННЯ: category і tags повертаються так само, як надіслані (spec не обіцяє echo явно)', function () {",
+              "    pm.expect(body.category).to.eql(expected.category);",
+              "    pm.expect(body.tags).to.eql(expected.tags);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{petBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/pet",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pet"
+          ]
+        },
+        "description": "Створює тварину з випадковим id (pre-request)."
+      }
+    },
+    {
+      "name": "Get pet",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Код відповіді 200 (spec: GET /pet/{petId} → 200)', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const expected = JSON.parse(pm.collectionVariables.get('expectedPet'));",
+              "let body;",
+              "pm.test('Тіло відповіді — валідний JSON (запит з Accept: application/json, spec: 200 → application/json)', function () {",
+              "    body = pm.response.json();",
+              "    pm.expect(body).to.be.an('object');",
+              "});",
+              "pm.test('Обовʼязкові поля Pet присутні: name (string), photoUrls (array of string) — spec: Pet.required', function () {",
+              "    pm.expect(body).to.have.property('name').that.is.a('string');",
+              "    pm.expect(body).to.have.property('photoUrls').that.is.an('array');",
+              "    body.photoUrls.forEach(u => pm.expect(u).to.be.a('string'));",
+              "});",
+              "pm.test('id збігається з petId', function () {",
+              "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+              "});",
+              "pm.test('name і photoUrls збігаються з надісланими', function () {",
+              "    pm.expect(body.name).to.eql(expected.name);",
+              "    pm.expect(body.photoUrls).to.eql(expected.photoUrls);",
+              "});",
+              "pm.test('status збігається з надісланим і входить у enum [available, pending, sold]', function () {",
+              "    pm.expect(['available', 'pending', 'sold']).to.include(body.status);",
+              "    pm.expect(body.status).to.eql(expected.status);",
+              "});",
+              "pm.test('ПРИПУЩЕННЯ: category і tags повертаються так само, як надіслані (spec не обіцяє echo явно)', function () {",
+              "    pm.expect(body.category).to.eql(expected.category);",
+              "    pm.expect(body.tags).to.eql(expected.tags);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pet/{{petId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pet",
+            "{{petId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Update pet",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const prev = JSON.parse(pm.collectionVariables.get('expectedPet'));",
+              "const pet = Object.assign({}, prev, {",
+              "    name: prev.name + '-updated',",
+              "    photoUrls: ['https://example.com/photos/' + prev.id + '-v2.jpg'],",
+              "    status: 'sold'",
+              "});",
+              "pm.collectionVariables.set('expectedPet', JSON.stringify(pet));",
+              "pm.variables.set('petBody', JSON.stringify(pet));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Код відповіді 200 (spec: PUT /pet → 200 Successful operation)', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const expected = JSON.parse(pm.collectionVariables.get('expectedPet'));",
+              "let body;",
+              "pm.test('Тіло відповіді — валідний JSON (запит з Accept: application/json, spec: 200 → application/json)', function () {",
+              "    body = pm.response.json();",
+              "    pm.expect(body).to.be.an('object');",
+              "});",
+              "pm.test('Обовʼязкові поля Pet присутні: name (string), photoUrls (array of string) — spec: Pet.required', function () {",
+              "    pm.expect(body).to.have.property('name').that.is.a('string');",
+              "    pm.expect(body).to.have.property('photoUrls').that.is.an('array');",
+              "    body.photoUrls.forEach(u => pm.expect(u).to.be.a('string'));",
+              "});",
+              "pm.test('id збігається з petId', function () {",
+              "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+              "});",
+              "pm.test('name і photoUrls збігаються з надісланими', function () {",
+              "    pm.expect(body.name).to.eql(expected.name);",
+              "    pm.expect(body.photoUrls).to.eql(expected.photoUrls);",
+              "});",
+              "pm.test('status збігається з надісланим і входить у enum [available, pending, sold]', function () {",
+              "    pm.expect(['available', 'pending', 'sold']).to.include(body.status);",
+              "    pm.expect(body.status).to.eql(expected.status);",
+              "});",
+              "pm.test('ПРИПУЩЕННЯ: category і tags повертаються так само, як надіслані (spec не обіцяє echo явно)', function () {",
+              "    pm.expect(body.category).to.eql(expected.category);",
+              "    pm.expect(body.tags).to.eql(expected.tags);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{petBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/pet",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pet"
+          ]
+        },
+        "description": "Змінює name, photoUrls і status існуючої тварини."
+      }
+    },
+    {
+      "name": "Get updated pet",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Код відповіді 200 (spec: GET /pet/{petId} → 200)', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const expected = JSON.parse(pm.collectionVariables.get('expectedPet'));",
+              "let body;",
+              "pm.test('Тіло відповіді — валідний JSON (запит з Accept: application/json, spec: 200 → application/json)', function () {",
+              "    body = pm.response.json();",
+              "    pm.expect(body).to.be.an('object');",
+              "});",
+              "pm.test('Обовʼязкові поля Pet присутні: name (string), photoUrls (array of string) — spec: Pet.required', function () {",
+              "    pm.expect(body).to.have.property('name').that.is.a('string');",
+              "    pm.expect(body).to.have.property('photoUrls').that.is.an('array');",
+              "    body.photoUrls.forEach(u => pm.expect(u).to.be.a('string'));",
+              "});",
+              "pm.test('id збігається з petId', function () {",
+              "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+              "});",
+              "pm.test('name і photoUrls збігаються з надісланими', function () {",
+              "    pm.expect(body.name).to.eql(expected.name);",
+              "    pm.expect(body.photoUrls).to.eql(expected.photoUrls);",
+              "});",
+              "pm.test('status збігається з надісланим і входить у enum [available, pending, sold]', function () {",
+              "    pm.expect(['available', 'pending', 'sold']).to.include(body.status);",
+              "    pm.expect(body.status).to.eql(expected.status);",
+              "});",
+              "pm.test('ПРИПУЩЕННЯ: category і tags повертаються так само, як надіслані (spec не обіцяє echo явно)', function () {",
+              "    pm.expect(body.category).to.eql(expected.category);",
+              "    pm.expect(body.tags).to.eql(expected.tags);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pet/{{petId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pet",
+            "{{petId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete pet",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Код відповіді 200 (spec: DELETE /pet/{petId} → 200 Pet deleted)', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pet/{{petId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pet",
+            "{{petId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Verify deletion",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Код відповіді 404 (spec: GET /pet/{petId} → 404 Pet not found)', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pet/{{petId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pet",
+            "{{petId}}"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://petstore3.swagger.io/api/v3"
+    },
+    {
+      "key": "petId",
+      "value": ""
+    },
+    {
+      "key": "expectedPet",
+      "value": ""
+    }
+  ]
+}
