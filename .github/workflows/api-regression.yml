@@ -57,9 +57,9 @@ jobs:
     # push і ручний запуск — завжди (jira-gate тоді пропущено). За розкладом — лише якщо знайдено ≥ 1 тікет;
     # якщо jira-gate впав або це cron іншого сезону, count порожній і регресія не стартує.
     if: >-
-      !cancelled() &&
+      ${{ !cancelled() &&
       (github.event_name != 'schedule' ||
-       (needs.jira-gate.result == 'success' && fromJSON(needs.jira-gate.outputs.count || '0') > 0))
+       (needs.jira-gate.result == 'success' && fromJSON(needs.jira-gate.outputs.count || '0') > 0)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # contents: write — щоб пушити HTML-звіти в гілку gh-pages (з неї GitHub Pages віддає сайт).
