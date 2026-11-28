@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Petstore API regression</title>
+  <style>
+    :root { color-scheme: light dark; --ok: #1a7f37; --fail: #cf222e; --line: #8884; }
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 960px; padding: 24px 16px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    p { margin: 0 0 16px; }
+    .wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th { font-weight: 600; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.ok td:nth-child(3) { color: var(--ok); }
+    tr.fail td:nth-child(3), tr.fail td:nth-child(5) { color: var(--fail); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Petstore CRUD — API regression</h1>
+  <p>Останній прогін: <a href="latest/">latest</a>. Числа — з JSON-звіту newman кожного прогону.</p>
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr><th>Прогін</th><th>Дата</th><th>Результат</th><th class="num">Пройшло</th><th class="num">Впало</th><th class="num">Усього assertions</th><th>Гілка</th><th>GitHub Actions</th></tr>
+      </thead>
+      <tbody>
+      <tr class="ok">
+        <td><a href="runs/3/">#3</a></td>
+        <td>2026-11-28 18:27 UTC</td>
+        <td>пройшов</td>
+        <td class="num">30</td>
+        <td class="num">0</td>
+        <td class="num">30</td>
+        <td>ci/pages-report-history</td>
+        <td><a href="https://github.com/mariiapodlipenko/ai-api-testing/actions/runs/46175904555">лог</a></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

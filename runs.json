@@ -1,0 +1,18 @@
+[
+  {
+    "run": 3,
+    "startedAt": "2026-11-28T18:27:05.312Z",
+    "assertions": {
+      "total": 30,
+      "passed": 30,
+      "failed": 0
+    },
+    "requests": {
+      "total": 6,
+      "failed": 0
+    },
+    "ok": true,
+    "runUrl": "https://github.com/mariiapodlipenko/ai-api-testing/actions/runs/46175904555",
+    "branch": "ci/pages-report-history"
+  }
+]
