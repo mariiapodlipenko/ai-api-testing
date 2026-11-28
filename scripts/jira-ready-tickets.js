@@ -12,7 +12,13 @@
 // Exit code 1 on missing secrets or any HTTP/network error, so the scheduled regression is not started blindly.
 const fs = require('fs');
 
-const { JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN, JQL } = process.env;
+// Trim: a secret pasted with a trailing newline/space breaks Basic auth, and Jira Cloud then
+// answers the search anonymously with HTTP 200 and zero issues instead of 401.
+const clean = (v) => (v || '').trim();
+const JIRA_BASE_URL = clean(process.env.JIRA_BASE_URL);
+const JIRA_EMAIL = clean(process.env.JIRA_EMAIL);
+const JIRA_API_TOKEN = clean(process.env.JIRA_API_TOKEN);
+const JQL = clean(process.env.JQL);
 const PAGE_SIZE = 100;
 const MAX_PAGES = 50;
 
@@ -28,7 +34,7 @@ const fail = (why) => {
   process.exit(1);
 };
 
-const missing = ['JIRA_BASE_URL', 'JIRA_EMAIL', 'JIRA_API_TOKEN'].filter((k) => !process.env[k]);
+const missing = Object.entries({ JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN }).filter(([, v]) => !v).map(([k]) => k);
 if (missing.length) fail(`Не задано секрети репозиторію: ${missing.join(', ')}.`);
 if (!JQL) fail('Не задано JQL.');
 
@@ -44,13 +50,7 @@ if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.host
 const basePath = base.pathname.replace(/\/+$/, '');
 const auth = 'Basic ' + Buffer.from(`${JIRA_EMAIL}:${JIRA_API_TOKEN}`).toString('base64');
 
-async function searchPage(nextPageToken) {
-  const url = new URL(base.origin + basePath + '/rest/api/3/search/jql');
-  url.searchParams.set('jql', JQL);
-  url.searchParams.set('fields', 'key');
-  url.searchParams.set('maxResults', String(PAGE_SIZE));
-  if (nextPageToken) url.searchParams.set('nextPageToken', nextPageToken);
-
+async function jiraGet(url) {
   let res;
   try {
     res = await fetch(url, { headers: { Authorization: auth, Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
@@ -70,7 +70,19 @@ async function searchPage(nextPageToken) {
   return res.json();
 }
 
+function searchPage(nextPageToken) {
+  const url = new URL(base.origin + basePath + '/rest/api/3/search/jql');
+  url.searchParams.set('jql', JQL);
+  url.searchParams.set('fields', 'key');
+  url.searchParams.set('maxResults', String(PAGE_SIZE));
+  if (nextPageToken) url.searchParams.set('nextPageToken', nextPageToken);
+  return jiraGet(url);
+}
+
 (async () => {
+  // Fail loudly on bad credentials: otherwise an anonymous search silently returns 0 issues.
+  await jiraGet(new URL(base.origin + basePath + '/rest/api/3/myself'));
+
   const keys = [];
   let token;
   for (let page = 0; page < MAX_PAGES; page++) {
