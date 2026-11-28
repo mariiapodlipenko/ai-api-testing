@@ -3,3 +3,4 @@ newman/
 .env
 *.postman_environment.json
 .DS_Store
+reports/

@@ -1,0 +1,52 @@
+name: API regression
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-regression-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  petstore-crud:
+    name: Petstore CRUD (newman)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install newman and htmlextra reporter
+        run: npm install --no-save --no-audit --no-fund newman@6.2.3 newman-reporter-htmlextra@1.23.1
+
+      # Без `continue-on-error`: якщо впала хоч одна перевірка, newman повертає ненульовий код і job падає.
+      - name: Run Petstore CRUD collection
+        run: |
+          npx newman run collections/petstore-crud.postman_collection.json \
+            --reporters cli,htmlextra,junit,json \
+            --reporter-htmlextra-export reports/petstore-crud.html \
+            --reporter-junit-export reports/petstore-crud.junit.xml \
+            --reporter-json-export reports/newman.json
+
+      - name: Write job summary from newman results
+        if: always()
+        run: node scripts/newman-summary.js reports/newman.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-reports
+          path: |
+            reports/petstore-crud.html
+            reports/petstore-crud.junit.xml
+          if-no-files-found: warn
+          retention-days: 14
