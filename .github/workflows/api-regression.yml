@@ -5,11 +5,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# contents: write — щоб пушити HTML-звіти в гілку gh-pages (з неї GitHub Pages віддає сайт).
 permissions:
-  contents: read
+  contents: write
 
+# Одна черга на весь репозиторій: паралельні прогони не конфліктують при пуші в gh-pages.
 concurrency:
-  group: api-regression-${{ github.ref }}
+  group: api-regression
   cancel-in-progress: false
 
 jobs:
@@ -50,3 +52,38 @@ jobs:
             reports/petstore-crud.junit.xml
           if-no-files-found: warn
           retention-days: 14
+
+      # Історія прогонів живе в гілці gh-pages: runs/<run_number>/, latest/, index.html, runs.json.
+      # Публікуємо і зелені, і червоні прогони; падіння тестів job все одно не приховує (крок newman вище).
+      - name: Publish report to GitHub Pages
+        if: always() && hashFiles('reports/newman.json') != '' && hashFiles('reports/petstore-crud.html') != ''
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BRANCH: ${{ github.ref_name }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            git fetch --depth 1 origin gh-pages
+            git worktree add --detach site FETCH_HEAD
+          else
+            git worktree add --detach site
+            git -C site checkout --orphan gh-pages
+            git -C site rm -rfq .
+          fi
+          node scripts/pages-publish.js site reports/newman.json reports/petstore-crud.html
+          git -C site add -A
+          git -C site commit -q -m "Report for run #${RUN_NUMBER} (${BRANCH})"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          {
+            echo ""
+            echo "### GitHub Pages"
+            echo ""
+            echo "- Звіт цього прогону: ${PAGES_URL}/runs/${RUN_NUMBER}/"
+            echo "- Останній прогін: ${PAGES_URL}/latest/"
+            echo "- Історія прогонів: ${PAGES_URL}/"
+            echo ""
+            echo "_Pages оновлюється приблизно через хвилину після пушу в gh-pages._"
+          } >> "$GITHUB_STEP_SUMMARY"
