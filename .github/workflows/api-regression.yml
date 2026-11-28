@@ -4,10 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Щопонеділка о 08:00 за Києвом. Cron у GitHub — лише UTC, а Київ має UTC+2 взимку і UTC+3 влітку,
+  # тому два cron; зайвий для поточного сезону відсікає scripts/kyiv-schedule-gate.js.
+  schedule:
+    - cron: '0 6 * * 1' # 06:00 UTC = 08:00 за Києвом взимку (UTC+2)
+    - cron: '0 5 * * 1' # 05:00 UTC = 08:00 за Києвом влітку (UTC+3)
 
-# contents: write — щоб пушити HTML-звіти в гілку gh-pages (з неї GitHub Pages віддає сайт).
-permissions:
-  contents: write
+permissions: {}
 
 # Одна черга на весь репозиторій: паралельні прогони не конфліктують при пуші в gh-pages.
 concurrency:
@@ -15,10 +18,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Лише для запусків за розкладом: шукає в Jira тікети, готові до API-тестування.
+  jira-gate:
+    name: Jira tickets ready for QA
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      count: ${{ steps.jira.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check this is the Monday 08:00 Kyiv run
+        id: tz
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: node scripts/kyiv-schedule-gate.js | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Секрети передаються лише через env цього кроку; скрипт не виводить і не записує їх.
+      - name: Search Jira (GET /rest/api/3/search/jql)
+        id: jira
+        if: steps.tz.outputs.due == 'true'
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JQL: labels = "api-testing" AND status = "Ready for QA"
+        run: node scripts/jira-ready-tickets.js
+
   petstore-crud:
     name: Petstore CRUD (newman)
+    needs: jira-gate
+    # push і ручний запуск — завжди (jira-gate тоді пропущено). За розкладом — лише якщо знайдено ≥ 1 тікет;
+    # якщо jira-gate впав або це cron іншого сезону, count порожній і регресія не стартує.
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'schedule' ||
+       (needs.jira-gate.result == 'success' && fromJSON(needs.jira-gate.outputs.count || '0') > 0))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # contents: write — щоб пушити HTML-звіти в гілку gh-pages (з неї GitHub Pages віддає сайт).
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
