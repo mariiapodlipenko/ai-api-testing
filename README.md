@@ -62,3 +62,19 @@ Workflow `.github/workflows/api-regression.yml` запускається при 
 - пише в job summary кількість пройдених і впалих assertions — з JSON-звіту newman
   (`scripts/newman-summary.js`), разом зі списком падінь;
 - завершує job з помилкою, якщо впала хоч одна перевірка або звіт не створено.
+
+## Звіти на GitHub Pages
+
+Сайт зі звітами: <https://mariiapodlipenko.github.io/ai-api-testing/>
+
+- `/` — список усіх прогонів: дата (UTC), результат, кількість пройдених і впалих assertions;
+- `/latest/` — HTML-звіт останнього прогону (постійне посилання);
+- `/runs/<run_number>/` — HTML-звіт конкретного прогону.
+
+Після кожного прогону workflow додає звіт у гілку `gh-pages` (скрипт `scripts/pages-publish.js`),
+а GitHub Pages віддає цю гілку як сайт. Публікуються і зелені, і червоні прогони.
+Посилання на звіт є також у job summary кожного прогону.
+
+Щоб сайт запрацював, один раз увімкніть Pages: **Settings → Pages → Build and deployment →
+Source: Deploy from a branch → Branch: `gh-pages`, папка `/ (root)` → Save**.
+Гілка `gh-pages` зʼявляється після першого прогону workflow.
