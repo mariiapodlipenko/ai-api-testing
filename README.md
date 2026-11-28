@@ -51,3 +51,14 @@ npx newman run collections/petstore-crud.postman_collection.json --env-var baseU
 ```
 
 Колекцію також можна імпортувати в Postman (File → Import) і запустити через Collection Runner.
+
+## CI (GitHub Actions)
+
+Workflow `.github/workflows/api-regression.yml` запускається при push у `main` і вручну
+(Actions → API regression → Run workflow). Він:
+
+- запускає колекцію через newman з репортерами `htmlextra`, `junit`, `json`;
+- зберігає HTML-звіт і JUnit XML як артефакт `newman-reports`;
+- пише в job summary кількість пройдених і впалих assertions — з JSON-звіту newman
+  (`scripts/newman-summary.js`), разом зі списком падінь;
+- завершує job з помилкою, якщо впала хоч одна перевірка або звіт не створено.
