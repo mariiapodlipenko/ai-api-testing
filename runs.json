@@ -1,5 +1,21 @@
 [
   {
+    "run": 15,
+    "startedAt": "2026-11-28T19:05:47.921Z",
+    "assertions": {
+      "total": 30,
+      "passed": 30,
+      "failed": 0
+    },
+    "requests": {
+      "total": 6,
+      "failed": 0
+    },
+    "ok": true,
+    "runUrl": "https://github.com/mariiapodlipenko/ai-api-testing/actions/runs/46179310357",
+    "branch": "ci/weekly-jira-gated-schedule"
+  },
+  {
     "run": 14,
     "startedAt": "2026-11-28T19:04:57.710Z",
     "assertions": {
