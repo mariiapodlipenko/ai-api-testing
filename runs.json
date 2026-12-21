@@ -1,5 +1,21 @@
 [
   {
+    "run": 25,
+    "startedAt": "2026-12-21T14:32:55.787Z",
+    "assertions": {
+      "total": 30,
+      "passed": 4,
+      "failed": 26
+    },
+    "requests": {
+      "total": 6,
+      "failed": 0
+    },
+    "ok": false,
+    "runUrl": "https://github.com/mariiapodlipenko/ai-api-testing/actions/runs/50823120577",
+    "branch": "main"
+  },
+  {
     "run": 23,
     "startedAt": "2026-12-15T00:54:47.451Z",
     "assertions": {
